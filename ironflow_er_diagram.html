@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IronFlow DB — ER Diagram</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0d1117; color: #c9d1d9; font-family: 'JetBrains Mono', 'Consolas', monospace; }
+
+  .header {
+    background: #161b22;
+    border-bottom: 1px solid #30363d;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .header h1 { font-size: 16px; color: #58a6ff; letter-spacing: 1px; }
+  .header span { font-size: 11px; color: #8b949e; }
+  .badge {
+    background: #1f6feb33;
+    border: 1px solid #1f6feb66;
+    color: #58a6ff;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 12px;
+  }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    padding: 10px 24px;
+    background: #0d1117;
+    border-bottom: 1px solid #21262d;
+    flex-wrap: wrap;
+    font-size: 11px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+  }
+
+  .canvas-wrap {
+    overflow: auto;
+    width: 100%;
+    height: calc(100vh - 88px);
+    position: relative;
+  }
+
+  svg { display: block; }
+
+  .domain-label {
+    font-size: 10px;
+    fill: #484f58;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .table-rect {
+    rx: 6; ry: 6;
+    stroke-width: 1.5;
+  }
+  .table-header {
+    font-size: 11px;
+    font-weight: bold;
+    fill: #f0f6fc;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .table-type {
+    font-size: 8.5px;
+    fill: #8b949e;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .col-name {
+    font-size: 10px;
+    fill: #c9d1d9;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .col-type {
+    font-size: 9px;
+    fill: #6e7681;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .col-pk { fill: #ffa657; }
+  .col-fk { fill: #79c0ff; }
+  .col-idx { fill: #56d364; font-size: 8px; }
+
+  .fk-line {
+    stroke: #30363d;
+    stroke-width: 1.2;
+    fill: none;
+    stroke-dasharray: 4 3;
+  }
+
+  .tooltip {
+    position: absolute;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 11px;
+    color: #c9d1d9;
+    pointer-events: none;
+    display: none;
+    z-index: 100;
+    max-width: 280px;
+    line-height: 1.7;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>⬡ IRONFLOW DB — ER DIAGRAM</h1>
+  <span class="badge">PostgreSQL 17</span>
+  <span class="badge">27 Tables</span>
+  <span class="badge">Production-Grade</span>
+  <span style="font-size:11px;color:#8b949e;margin-left:auto">테이블 위에 마우스를 올리면 설명을 볼 수 있습니다</span>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#ffa657"></div> PK (Primary Key)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#79c0ff"></div> FK (Foreign Key)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#56d364"></div> INDEX / GENERATED</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#388bfd33;border:1px solid #388bfd66"></div> 인증/권한</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#1f6feb33;border:1px solid #1f6feb66"></div> 설정</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#bc8cff33;border:1px solid #bc8cff66"></div> 모델 레지스트리</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#56d36433;border:1px solid #56d36466"></div> 데이터셋</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#ffa65733;border:1px solid #ffa65766"></div> 분석 파이프라인</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f7872333;border:1px solid #f7872366"></div> 검수/AL</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#e3b34133;border:1px solid #e3b34166"></div> 벤치마크</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#3fb95033;border:1px solid #3fb95066"></div> 리포트</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#d2a8ff33;border:1px solid #d2a8ff66"></div> 알림</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#79c0ff33;border:1px solid #79c0ff66"></div> LLM/감사</div>
+</div>
+
+<div class="canvas-wrap" id="canvasWrap">
+<div id="tooltip" class="tooltip"></div>
+
+<svg id="erSvg" width="2400" height="1900" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+    <path d="M0,0 L0,6 L8,3 z" fill="#30363d"/>
+  </marker>
+</defs>
+
+<!-- ─────────────────────────────── DOMAIN ZONES ─────────────────────────── -->
+<!-- Auth Domain -->
+<rect x="20" y="20" width="340" height="390" rx="10" fill="#388bfd08" stroke="#388bfd22" stroke-width="1"/>
+<text x="36" y="42" class="domain-label">[ 1 ] 인증 / 권한</text>
+
+<!-- System Config Domain -->
+<rect x="20" y="430" width="340" height="270" rx="10" fill="#1f6feb08" stroke="#1f6feb22" stroke-width="1"/>
+<text x="36" y="452" class="domain-label">[ 2 ] 시스템 설정</text>
+
+<!-- Model Registry Domain -->
+<rect x="380" y="20" width="340" height="360" rx="10" fill="#bc8cff08" stroke="#bc8cff22" stroke-width="1"/>
+<text x="396" y="42" class="domain-label">[ 3 ] 모델 레지스트리</text>
+
+<!-- Dataset Domain -->
+<rect x="380" y="400" width="340" height="580" rx="10" fill="#56d36408" stroke="#56d36422" stroke-width="1"/>
+<text x="396" y="422" class="domain-label">[ 4 ] 데이터셋 관리</text>
+
+<!-- Analysis Pipeline Domain -->
+<rect x="740" y="20" width="400" height="870" rx="10" fill="#ffa65708" stroke="#ffa65722" stroke-width="1"/>
+<text x="756" y="42" class="domain-label">[ 5 ] 분석 파이프라인</text>
+
+<!-- Review/AL Domain -->
+<rect x="1160" y="20" width="320" height="480" rx="10" fill="#f7872308" stroke="#f7872322" stroke-width="1"/>
+<text x="1176" y="42" class="domain-label">[ 6 ] 검수 / Active Learning</text>
+
+<!-- Benchmark Domain -->
+<rect x="1160" y="520" width="320" height="380" rx="10" fill="#e3b34108" stroke="#e3b34122" stroke-width="1"/>
+<text x="1176" y="542" class="domain-label">[ 7 ] 벤치마크</text>
+
+<!-- Report Domain -->
+<rect x="1500" y="20" width="340" height="560" rx="10" fill="#3fb95008" stroke="#3fb95022" stroke-width="1"/>
+<text x="1516" y="42" class="domain-label">[ 8 ] 리포트</text>
+
+<!-- Notification Domain -->
+<rect x="1500" y="600" width="340" height="560" rx="10" fill="#d2a8ff08" stroke="#d2a8ff22" stroke-width="1"/>
+<text x="1516" y="622" class="domain-label">[ 9 ] 알림</text>
+
+<!-- LLM/Audit Domain -->
+<rect x="1860" y="20" width="520" height="580" rx="10" fill="#79c0ff08" stroke="#79c0ff22" stroke-width="1"/>
+<text x="1876" y="42" class="domain-label">[ 10–11 ] LLM Agent / 감사 로그</text>
+
+<!-- ─────────────────────────────── TABLES ─────────────────────────────── -->
+
+<!-- ====== [1] users ====== -->
+<g id="tbl_users" class="table-group" data-desc="구글 OAuth 기반 사용자. pending→active 승인형. role 5단계 계층.">
+  <rect x="34" y="54" width="310" height="178" class="table-rect" fill="#161b22" stroke="#388bfd55"/>
+  <rect x="34" y="54" width="310" height="28" rx="6" fill="#388bfd22" stroke="none"/>
+  <text x="50" y="73" class="table-header">users</text>
+  <text x="300" y="73" class="table-type" text-anchor="end">AUTH</text>
+  <!-- cols -->
+  <text x="50" y="100" class="col-name col-pk">🔑 id</text><text x="260" y="100" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="50" y="116" class="col-name col-fk">  google_sub</text><text x="260" y="116" class="col-type" text-anchor="end">VARCHAR(255) UNIQUE</text>
+  <text x="50" y="132" class="col-name">  email</text><text x="260" y="132" class="col-type" text-anchor="end">CITEXT</text>
+  <text x="50" y="148" class="col-name">  role</text><text x="260" y="148" class="col-type" text-anchor="end">VARCHAR CHECK 5단계</text>
+  <text x="50" y="164" class="col-name">  status</text><text x="260" y="164" class="col-type" text-anchor="end">pending|active|...</text>
+  <text x="50" y="180" class="col-name">  display_name</text><text x="260" y="180" class="col-type" text-anchor="end">VARCHAR(200)</text>
+  <text x="50" y="196" class="col-name">  last_login_at</text><text x="260" y="196" class="col-type" text-anchor="end">TIMESTAMPTZ</text>
+  <text x="50" y="212" class="col-name col-idx">⚡ IDX: email, status+role</text>
+  <line x1="34" y1="228" x2="344" y2="228" stroke="#30363d" stroke-width="0.5"/>
+  <text x="50" y="224" class="col-name" style="font-size:9px;fill:#484f58">+ created_at, updated_at</text>
+</g>
+
+<!-- ====== [1] api_tokens ====== -->
+<g id="tbl_api_tokens" class="table-group" data-desc="Desktop App 인증. SHA-256 token_hash 저장, raw는 최초 1회만 반환.">
+  <rect x="34" y="248" width="310" height="148" class="table-rect" fill="#161b22" stroke="#388bfd55"/>
+  <rect x="34" y="248" width="310" height="28" rx="6" fill="#388bfd22" stroke="none"/>
+  <text x="50" y="267" class="table-header">api_tokens</text>
+  <text x="300" y="267" class="table-type" text-anchor="end">AUTH</text>
+  <text x="50" y="294" class="col-name col-pk">🔑 id</text><text x="260" y="294" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="50" y="310" class="col-name col-fk">🔗 user_id</text><text x="260" y="310" class="col-type" text-anchor="end">FK → users</text>
+  <text x="50" y="326" class="col-name">  name</text><text x="260" y="326" class="col-type" text-anchor="end">VARCHAR(100)</text>
+  <text x="50" y="342" class="col-name">  token_hash</text><text x="260" y="342" class="col-type" text-anchor="end">VARCHAR(64) UNIQUE</text>
+  <text x="50" y="358" class="col-name">  expires_at</text><text x="260" y="358" class="col-type" text-anchor="end">TIMESTAMPTZ</text>
+  <text x="50" y="374" class="col-name">  revoked_at</text><text x="260" y="374" class="col-type" text-anchor="end">TIMESTAMPTZ</text>
+  <text x="50" y="390" class="col-name">  last_used_at</text><text x="260" y="390" class="col-type" text-anchor="end">TIMESTAMPTZ</text>
+</g>
+
+<!-- ====== [2] pipeline_configs ====== -->
+<g id="tbl_pipeline_configs" class="table-group" data-desc="파이프라인 설정 프리셋 (JSONB). fast/balanced/accurate + capture_backend + 임계값 모두 포함.">
+  <rect x="34" y="458" width="310" height="118" class="table-rect" fill="#161b22" stroke="#1f6feb55"/>
+  <rect x="34" y="458" width="310" height="28" rx="6" fill="#1f6feb22" stroke="none"/>
+  <text x="50" y="477" class="table-header">pipeline_configs</text>
+  <text x="300" y="477" class="table-type" text-anchor="end">CONFIG</text>
+  <text x="50" y="504" class="col-name col-pk">🔑 id</text><text x="260" y="504" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="50" y="520" class="col-name">  name</text><text x="260" y="520" class="col-type" text-anchor="end">VARCHAR UNIQUE</text>
+  <text x="50" y="536" class="col-name">  config</text><text x="260" y="536" class="col-type" text-anchor="end">JSONB (전체 설정)</text>
+  <text x="50" y="552" class="col-name">  is_system</text><text x="260" y="552" class="col-type" text-anchor="end">BOOLEAN</text>
+  <text x="50" y="568" class="col-name col-fk">🔗 created_by</text><text x="260" y="568" class="col-type" text-anchor="end">FK → users</text>
+</g>
+
+<!-- ====== [2] feature_flags ====== -->
+<g id="tbl_feature_flags" class="table-group" data-desc="기능 ON/OFF 즉시 제어. 장애 시 Grad-CAM, dxcam-cpp 등 특정 기능 비활성화 가능.">
+  <rect x="34" y="594" width="310" height="96" class="table-rect" fill="#161b22" stroke="#1f6feb55"/>
+  <rect x="34" y="594" width="310" height="28" rx="6" fill="#1f6feb22" stroke="none"/>
+  <text x="50" y="613" class="table-header">feature_flags</text>
+  <text x="300" y="613" class="table-type" text-anchor="end">CONFIG</text>
+  <text x="50" y="640" class="col-name col-pk">🔑 id</text><text x="260" y="640" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="50" y="656" class="col-name">  flag_key</text><text x="260" y="656" class="col-type" text-anchor="end">VARCHAR UNIQUE</text>
+  <text x="50" y="672" class="col-name">  flag_value</text><text x="260" y="672" class="col-type" text-anchor="end">BOOLEAN</text>
+  <text x="50" y="682" class="col-name col-fk" style="font-size:9px">🔗 updated_by → users</text>
+</g>
+
+<!-- ====== [3] model_versions ====== -->
+<g id="tbl_model_versions" class="table-group" data-desc="detector/classifier 모델 파일 + 성능 지표 통합 관리. pytorch|onnx|tensorrt 런타임 구분.">
+  <rect x="394" y="54" width="310" height="230" class="table-rect" fill="#161b22" stroke="#bc8cff55"/>
+  <rect x="394" y="54" width="310" height="28" rx="6" fill="#bc8cff22" stroke="none"/>
+  <text x="410" y="73" class="table-header">model_versions</text>
+  <text x="660" y="73" class="table-type" text-anchor="end">MODEL REG</text>
+  <text x="410" y="100" class="col-name col-pk">🔑 id</text><text x="620" y="100" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="410" y="116" class="col-name">  model_type</text><text x="620" y="116" class="col-type" text-anchor="end">detector|classifier</text>
+  <text x="410" y="132" class="col-name">  version_tag</text><text x="620" y="132" class="col-type" text-anchor="end">VARCHAR UNIQUE/type</text>
+  <text x="410" y="148" class="col-name">  architecture</text><text x="620" y="148" class="col-type" text-anchor="end">YOLOv8n|EffNetB0...</text>
+  <text x="410" y="164" class="col-name col-fk">🔗 dataset_version_id</text><text x="620" y="164" class="col-type" text-anchor="end">FK → dataset_versions</text>
+  <text x="410" y="180" class="col-name">  macro_f1, map50</text><text x="620" y="180" class="col-type" text-anchor="end">REAL</text>
+  <text x="410" y="196" class="col-name">  runtime</text><text x="620" y="196" class="col-type" text-anchor="end">pytorch|onnx|tensorrt</text>
+  <text x="410" y="212" class="col-name">  avg_latency_ms</text><text x="620" y="212" class="col-type" text-anchor="end">REAL</text>
+  <text x="410" y="228" class="col-name">  weights_path, onnx_path</text><text x="620" y="228" class="col-type" text-anchor="end">TEXT</text>
+  <text x="410" y="244" class="col-name">  status</text><text x="620" y="244" class="col-type" text-anchor="end">staging|production|depr</text>
+  <text x="410" y="260" class="col-name col-fk">🔗 created_by → users</text>
+  <text x="410" y="276" class="col-name col-idx">⚡ IDX: model_type+status</text>
+</g>
+
+<!-- ====== [3] model_experiments ====== -->
+<g id="tbl_model_experiments" class="table-group" data-desc="모델 A/B 비교 실험. base vs compare, delta_metrics JSONB 저장.">
+  <rect x="394" y="300" width="310" height="120" class="table-rect" fill="#161b22" stroke="#bc8cff55"/>
+  <rect x="394" y="300" width="310" height="28" rx="6" fill="#bc8cff22" stroke="none"/>
+  <text x="410" y="319" class="table-header">model_experiments</text>
+  <text x="660" y="319" class="table-type" text-anchor="end">MODEL REG</text>
+  <text x="410" y="346" class="col-name col-pk">🔑 id</text><text x="620" y="346" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="410" y="362" class="col-name col-fk">🔗 base_model_id</text><text x="620" y="362" class="col-type" text-anchor="end">FK → model_versions</text>
+  <text x="410" y="378" class="col-name col-fk">🔗 compare_model_id</text><text x="620" y="378" class="col-type" text-anchor="end">FK → model_versions</text>
+  <text x="410" y="394" class="col-name">  delta_metrics</text><text x="620" y="394" class="col-type" text-anchor="end">JSONB</text>
+  <text x="410" y="410" class="col-name">  conclusion</text><text x="620" y="410" class="col-type" text-anchor="end">TEXT</text>
+</g>
+
+<!-- ====== [4] datasets ====== -->
+<g id="tbl_datasets" class="table-group" data-desc="논리적 데이터셋 묶음. 여러 dataset_versions를 포함.">
+  <rect x="394" y="436" width="310" height="90" class="table-rect" fill="#161b22" stroke="#56d36455"/>
+  <rect x="394" y="436" width="310" height="28" rx="6" fill="#56d36422" stroke="none"/>
+  <text x="410" y="455" class="table-header">datasets</text>
+  <text x="660" y="455" class="table-type" text-anchor="end">DATASET</text>
+  <text x="410" y="482" class="col-name col-pk">🔑 id</text><text x="620" y="482" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="410" y="498" class="col-name">  name</text><text x="620" y="498" class="col-type" text-anchor="end">VARCHAR(200)</text>
+  <text x="410" y="514" class="col-name col-fk">🔗 created_by → users</text>
+</g>
+
+<!-- ====== [4] dataset_versions ====== -->
+<g id="tbl_dataset_versions" class="table-group" data-desc="물리 복사 없이 filter_conditions JSONB로 버전 정의. Polars lazy view 개념. v1→v5 조건부 뷰.">
+  <rect x="394" y="542" width="310" height="148" class="table-rect" fill="#161b22" stroke="#56d36455"/>
+  <rect x="394" y="542" width="310" height="28" rx="6" fill="#56d36422" stroke="none"/>
+  <text x="410" y="561" class="table-header">dataset_versions</text>
+  <text x="660" y="561" class="table-type" text-anchor="end">DATASET</text>
+  <text x="410" y="588" class="col-name col-pk">🔑 id</text><text x="620" y="588" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="410" y="604" class="col-name col-fk">🔗 dataset_id</text><text x="620" y="604" class="col-type" text-anchor="end">FK → datasets</text>
+  <text x="410" y="620" class="col-name">  version_tag</text><text x="620" y="620" class="col-type" text-anchor="end">v1|v3_no_dup|...</text>
+  <text x="410" y="636" class="col-name">  filter_conditions</text><text x="620" y="636" class="col-type" text-anchor="end">JSONB (재현 가능)</text>
+  <text x="410" y="652" class="col-name col-fk">🔗 parent_version_id</text><text x="620" y="652" class="col-type" text-anchor="end">Self-ref FK</text>
+  <text x="410" y="668" class="col-name">  class_distribution</text><text x="620" y="668" class="col-type" text-anchor="end">JSONB</text>
+  <text x="410" y="680" class="col-name col-idx">⚡ UNIQUE(dataset_id, version_tag)</text>
+</g>
+
+<!-- ====== [4] dataset_images ====== -->
+<g id="tbl_dataset_images" class="table-group" data-desc="이미지 매니페스트 — Parquet 미러. file_hash/phash 중복 탐지, quality_grade A~D, is_duplicate 관리.">
+  <rect x="394" y="706" width="310" height="240" class="table-rect" fill="#161b22" stroke="#56d36455"/>
+  <rect x="394" y="706" width="310" height="28" rx="6" fill="#56d36422" stroke="none"/>
+  <text x="410" y="725" class="table-header">dataset_images</text>
+  <text x="660" y="725" class="table-type" text-anchor="end">MANIFEST</text>
+  <text x="410" y="752" class="col-name col-pk">🔑 id</text><text x="620" y="752" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="410" y="768" class="col-name col-fk">🔗 dataset_id</text><text x="620" y="768" class="col-type" text-anchor="end">FK → datasets</text>
+  <text x="410" y="784" class="col-name">  file_hash</text><text x="620" y="784" class="col-type" text-anchor="end">VARCHAR(64) UNIQUE</text>
+  <text x="410" y="800" class="col-name">  phash</text><text x="620" y="800" class="col-type" text-anchor="end">VARCHAR(16) IDX</text>
+  <text x="410" y="816" class="col-name">  class_label</text><text x="620" y="816" class="col-type" text-anchor="end">VARCHAR(100)</text>
+  <text x="410" y="832" class="col-name">  quality_score</text><text x="620" y="832" class="col-type" text-anchor="end">REAL [0,1]</text>
+  <text x="410" y="848" class="col-name">  quality_grade</text><text x="620" y="848" class="col-type" text-anchor="end">CHAR(1) A|B|C|D</text>
+  <text x="410" y="864" class="col-name">  sharpness_score</text><text x="620" y="864" class="col-type" text-anchor="end">REAL (Laplacian)</text>
+  <text x="410" y="880" class="col-name">  is_duplicate</text><text x="620" y="880" class="col-type" text-anchor="end">BOOLEAN IDX</text>
+  <text x="410" y="896" class="col-name col-fk">🔗 duplicate_group_id</text><text x="620" y="896" class="col-type" text-anchor="end">FK → dup_groups</text>
+  <text x="410" y="912" class="col-name">  split</text><text x="620" y="912" class="col-type" text-anchor="end">train|val|test</text>
+  <text x="410" y="928" class="col-name col-idx">⚡ IDX: class, quality, split, phash</text>
+</g>
+
+<!-- ====== [4] duplicate_groups ====== -->
+<g id="tbl_duplicate_groups" class="table-group" data-desc="exact/phash/embedding 기반 중복 클러스터. representative_image 지정.">
+  <rect x="394" y="960" width="310" height="90" class="table-rect" fill="#161b22" stroke="#56d36455"/>
+  <rect x="394" y="960" width="310" height="28" rx="6" fill="#56d36422" stroke="none"/>
+  <text x="410" y="979" class="table-header">duplicate_groups</text>
+  <text x="410" y="1006" class="col-name col-pk">🔑 id</text><text x="620" y="1006" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="410" y="1022" class="col-name">  group_type</text><text x="620" y="1022" class="col-type" text-anchor="end">exact|phash|embedding</text>
+  <text x="410" y="1038" class="col-name col-fk">🔗 representative_image_id</text>
+</g>
+
+<!-- ====== [4] hard_negative_pool ====== -->
+<g id="tbl_hard_negative_pool" class="table-group" data-desc="전차처럼 생긴 비전차 이미지 풀. False Positive 감소 재학습용. review_correction/manual_add/auto_mining.">
+  <rect x="394" y="1066" width="310" height="118" class="table-rect" fill="#161b22" stroke="#56d36455"/>
+  <rect x="394" y="1066" width="310" height="28" rx="6" fill="#56d36422" stroke="none"/>
+  <text x="410" y="1085" class="table-header">hard_negative_pool</text>
+  <text x="410" y="1112" class="col-name col-pk">🔑 id</text><text x="620" y="1112" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="410" y="1128" class="col-name col-fk">🔗 image_id → dataset_images</text>
+  <text x="410" y="1144" class="col-name col-fk">🔗 object_id → detected_objects</text>
+  <text x="410" y="1160" class="col-name">  original_pred_class</text><text x="620" y="1160" class="col-type" text-anchor="end">VARCHAR(100)</text>
+  <text x="410" y="1176" class="col-name">  source</text><text x="620" y="1176" class="col-type" text-anchor="end">review|manual|auto</text>
+</g>
+
+<!-- ====== [5] analysis_jobs ====== -->
+<g id="tbl_analysis_jobs" class="table-group" data-desc="모든 분석 작업 최상위. pending→queued→running→completed 상태 머신. 집계 통계 denormalized.">
+  <rect x="754" y="54" width="370" height="248" class="table-rect" fill="#161b22" stroke="#ffa65755"/>
+  <rect x="754" y="54" width="370" height="28" rx="6" fill="#ffa65722" stroke="none"/>
+  <text x="770" y="73" class="table-header">analysis_jobs</text>
+  <text x="1080" y="73" class="table-type" text-anchor="end">PIPELINE</text>
+  <text x="770" y="100" class="col-name col-pk">🔑 id</text><text x="1080" y="100" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="770" y="116" class="col-name col-fk">🔗 user_id</text><text x="1080" y="116" class="col-type" text-anchor="end">FK → users</text>
+  <text x="770" y="132" class="col-name">  source_type</text><text x="1080" y="132" class="col-type" text-anchor="end">image|video|live_capture</text>
+  <text x="770" y="148" class="col-name col-fk">🔗 detector_model_id</text><text x="1080" y="148" class="col-type" text-anchor="end">FK → model_versions</text>
+  <text x="770" y="164" class="col-name col-fk">🔗 classifier_model_id</text><text x="1080" y="164" class="col-type" text-anchor="end">FK → model_versions</text>
+  <text x="770" y="180" class="col-name col-fk">🔗 pipeline_config_id</text><text x="1080" y="180" class="col-type" text-anchor="end">FK → pipeline_configs</text>
+  <text x="770" y="196" class="col-name">  status</text><text x="1080" y="196" class="col-type" text-anchor="end">pending|running|done|...</text>
+  <text x="770" y="212" class="col-name">  progress_pct</text><text x="1080" y="212" class="col-type" text-anchor="end">SMALLINT [0,100]</text>
+  <text x="770" y="228" class="col-name">  total_frames/objects/tracks</text><text x="1080" y="228" class="col-type" text-anchor="end">INTEGER (denoorm)</text>
+  <text x="770" y="244" class="col-name">  review_required_count</text><text x="1080" y="244" class="col-type" text-anchor="end">INTEGER</text>
+  <text x="770" y="260" class="col-name">  metadata</text><text x="1080" y="260" class="col-type" text-anchor="end">JSONB</text>
+  <text x="770" y="276" class="col-name col-idx">⚡ IDX: user+status, created_at DESC</text>
+  <text x="770" y="292" class="col-name" style="font-size:9px;fill:#484f58">+ queued_at / started_at / completed_at</text>
+</g>
+
+<!-- ====== [5] frames ====== -->
+<g id="tbl_frames" class="table-group" data-desc="FrameTask 통합 단위. 이미지 1장 = 영상 프레임 = 캡처 프레임. stage_ms 컬럼으로 stage-level profiling.">
+  <rect x="754" y="318" width="370" height="210" class="table-rect" fill="#161b22" stroke="#ffa65755"/>
+  <rect x="754" y="318" width="370" height="28" rx="6" fill="#ffa65722" stroke="none"/>
+  <text x="770" y="337" class="table-header">frames</text>
+  <text x="1080" y="337" class="table-type" text-anchor="end">PIPELINE</text>
+  <text x="770" y="364" class="col-name col-pk">🔑 id</text><text x="1080" y="364" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="770" y="380" class="col-name col-fk">🔗 job_id</text><text x="1080" y="380" class="col-type" text-anchor="end">FK → analysis_jobs</text>
+  <text x="770" y="396" class="col-name">  frame_index, video_time_sec</text><text x="1080" y="396" class="col-type" text-anchor="end">INT / REAL</text>
+  <text x="770" y="412" class="col-name">  image_path</text><text x="1080" y="412" class="col-type" text-anchor="end">TEXT</text>
+  <text x="770" y="428" class="col-name">  blur_score, brightness</text><text x="1080" y="428" class="col-type" text-anchor="end">REAL</text>
+  <text x="770" y="444" class="col-name">  is_representative</text><text x="1080" y="444" class="col-type" text-anchor="end">BOOLEAN</text>
+  <text x="770" y="460" class="col-name col-idx">⚡ Stage Profiling (8 cols)</text>
+  <text x="770" y="476" class="col-name" style="font-size:9px;fill:#79c0ff88">  capture|preprocess|detect|postprocess|</text>
+  <text x="770" y="490" class="col-name" style="font-size:9px;fill:#79c0ff88">  classify|track|render|log (ms)</text>
+  <text x="770" y="506" class="col-name">  was_dropped</text><text x="1080" y="506" class="col-type" text-anchor="end">BOOLEAN</text>
+</g>
+
+<!-- ====== [5] tracks ====== -->
+<g id="tbl_tracks" class="table-group" data-desc="ByteTrack/BoT-SORT 추적 결과. 프레임별 흔들림 → 객체 단위 통합. temporal smoothing 적용 결과 저장.">
+  <rect x="754" y="544" width="370" height="192" class="table-rect" fill="#161b22" stroke="#ffa65755"/>
+  <rect x="754" y="544" width="370" height="28" rx="6" fill="#ffa65722" stroke="none"/>
+  <text x="770" y="563" class="table-header">tracks</text>
+  <text x="1080" y="563" class="table-type" text-anchor="end">PIPELINE</text>
+  <text x="770" y="590" class="col-name col-pk">🔑 id</text><text x="1080" y="590" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="770" y="606" class="col-name col-fk">🔗 job_id</text><text x="1080" y="606" class="col-type" text-anchor="end">FK → analysis_jobs</text>
+  <text x="770" y="622" class="col-name">  track_uid</text><text x="1080" y="622" class="col-type" text-anchor="end">VARCHAR (tracker ID)</text>
+  <text x="770" y="638" class="col-name col-fk">🔗 representative_frame_id</text><text x="1080" y="638" class="col-type" text-anchor="end">FK → frames</text>
+  <text x="770" y="654" class="col-name">  start/end_time_sec</text><text x="1080" y="654" class="col-type" text-anchor="end">REAL</text>
+  <text x="770" y="670" class="col-name">  final_class</text><text x="1080" y="670" class="col-type" text-anchor="end">VARCHAR(100)</text>
+  <text x="770" y="686" class="col-name">  avg/min/max_confidence</text><text x="1080" y="686" class="col-type" text-anchor="end">REAL</text>
+  <text x="770" y="702" class="col-name">  smoothed_class</text><text x="1080" y="702" class="col-type" text-anchor="end">VARCHAR (after smoothing)</text>
+  <text x="770" y="718" class="col-name">  decision</text><text x="1080" y="718" class="col-type" text-anchor="end">auto|review|unknown|...</text>
+</g>
+
+<!-- ====== [5] detected_objects ====== -->
+<g id="tbl_detected_objects" class="table-group" data-desc="프레임 내 객체 단위. 4-level 계층형 분류. top_k_margin GENERATED 컬럼으로 review 자동 판정.">
+  <rect x="754" y="752" width="370" height="240" class="table-rect" fill="#161b22" stroke="#ffa65755"/>
+  <rect x="754" y="752" width="370" height="28" rx="6" fill="#ffa65722" stroke="none"/>
+  <text x="770" y="771" class="table-header">detected_objects</text>
+  <text x="1080" y="771" class="table-type" text-anchor="end">PIPELINE</text>
+  <text x="770" y="798" class="col-name col-pk">🔑 id</text><text x="1080" y="798" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="770" y="814" class="col-name col-fk">🔗 frame_id</text><text x="1080" y="814" class="col-type" text-anchor="end">FK → frames</text>
+  <text x="770" y="830" class="col-name col-fk">🔗 job_id</text><text x="1080" y="830" class="col-type" text-anchor="end">FK → analysis_jobs</text>
+  <text x="770" y="846" class="col-name col-fk">🔗 track_id</text><text x="1080" y="846" class="col-type" text-anchor="end">FK → tracks</text>
+  <text x="770" y="862" class="col-name">  bbox_x1/y1/x2/y2</text><text x="1080" y="862" class="col-type" text-anchor="end">REAL</text>
+  <text x="770" y="878" class="col-name">  pred_level1/2/3/4</text><text x="1080" y="878" class="col-type" text-anchor="end">VARCHAR (4-level)</text>
+  <text x="770" y="894" class="col-name">  pred_class, pred_confidence</text><text x="1080" y="894" class="col-type" text-anchor="end">VARCHAR / REAL</text>
+  <text x="770" y="910" class="col-name">  pred_top2_class, top2_conf</text><text x="1080" y="910" class="col-type" text-anchor="end">VARCHAR / REAL</text>
+  <text x="770" y="926" class="col-name col-idx">⚡ top_k_margin</text><text x="1080" y="926" class="col-type" text-anchor="end">GENERATED ALWAYS (stored)</text>
+  <text x="770" y="942" class="col-name">  decision</text><text x="1080" y="942" class="col-type" text-anchor="end">auto|review_required|...</text>
+  <text x="770" y="958" class="col-name col-idx">⚡ IDX: job+decision, pred_class+conf</text>
+  <text x="770" y="974" class="col-name">  is_hard_negative, has_gradcam</text><text x="1080" y="974" class="col-type" text-anchor="end">BOOLEAN</text>
+</g>
+
+<!-- ====== [5] xai_artifacts ====== -->
+<g id="tbl_xai_artifacts" class="table-group" data-desc="Lazy Grad-CAM / LayerCAM 생성 결과. review_required 또는 사용자 요청 시만 생성.">
+  <rect x="754" y="1006" width="370" height="118" class="table-rect" fill="#161b22" stroke="#ffa65755"/>
+  <rect x="754" y="1006" width="370" height="28" rx="6" fill="#ffa65722" stroke="none"/>
+  <text x="770" y="1025" class="table-header">xai_artifacts</text>
+  <text x="1080" y="1025" class="table-type" text-anchor="end">XAI</text>
+  <text x="770" y="1052" class="col-name col-pk">🔑 id</text><text x="1080" y="1052" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="770" y="1068" class="col-name col-fk">🔗 object_id</text><text x="1080" y="1068" class="col-type" text-anchor="end">FK → detected_objects</text>
+  <text x="770" y="1084" class="col-name">  xai_type</text><text x="1080" y="1084" class="col-type" text-anchor="end">gradcam|layercam|...</text>
+  <text x="770" y="1100" class="col-name">  file_path</text><text x="1080" y="1100" class="col-type" text-anchor="end">TEXT</text>
+  <text x="770" y="1116" class="col-name col-fk">🔗 model_id → model_versions</text>
+</g>
+
+<!-- ====== [6] review_items ====== -->
+<g id="tbl_review_items" class="table-group" data-desc="human-in-the-loop 검수 큐. 자동 라우팅 + 수동 등록. priority 1~10, 검수자 수정 이력 저장.">
+  <rect x="1174" y="54" width="295" height="240" class="table-rect" fill="#161b22" stroke="#f7872355"/>
+  <rect x="1174" y="54" width="295" height="28" rx="6" fill="#f7872322" stroke="none"/>
+  <text x="1190" y="73" class="table-header">review_items</text>
+  <text x="1426" y="73" class="table-type" text-anchor="end">REVIEW</text>
+  <text x="1190" y="100" class="col-name col-pk">🔑 id</text><text x="1426" y="100" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="1190" y="116" class="col-name col-fk">🔗 object_id</text><text x="1426" y="116" class="col-type" text-anchor="end">FK → detected_objects</text>
+  <text x="1190" y="132" class="col-name col-fk">🔗 job_id</text><text x="1426" y="132" class="col-type" text-anchor="end">FK → analysis_jobs</text>
+  <text x="1190" y="148" class="col-name">  review_reason</text><text x="1426" y="148" class="col-type" text-anchor="end">low_conf|low_margin|...</text>
+  <text x="1190" y="164" class="col-name">  top1/top2_class + conf</text><text x="1426" y="164" class="col-type" text-anchor="end">VARCHAR / REAL</text>
+  <text x="1190" y="180" class="col-name">  priority</text><text x="1426" y="180" class="col-type" text-anchor="end">SMALLINT [1,10]</text>
+  <text x="1190" y="196" class="col-name">  status</text><text x="1426" y="196" class="col-type" text-anchor="end">pending|in_review|done</text>
+  <text x="1190" y="212" class="col-name col-fk">🔗 reviewed_by → users</text>
+  <text x="1190" y="228" class="col-name">  corrected_label</text><text x="1426" y="228" class="col-type" text-anchor="end">VARCHAR(100)</text>
+  <text x="1190" y="244" class="col-name">  action_taken</text><text x="1426" y="244" class="col-type" text-anchor="end">confirm|correct|HN|...</text>
+  <text x="1190" y="260" class="col-name col-idx">⚡ IDX: job+status, status+priority</text>
+  <text x="1190" y="280" class="col-name" style="font-size:9px;fill:#484f58">+ track_id, review_note</text>
+</g>
+
+<!-- ====== [6] retraining_candidates ====== -->
+<g id="tbl_retraining_candidates" class="table-group" data-desc="Active Learning 재학습 후보. uncertainty_sampling/margin_sampling/entropy 전략 지원.">
+  <rect x="1174" y="310" width="295" height="170" class="table-rect" fill="#161b22" stroke="#f7872355"/>
+  <rect x="1174" y="310" width="295" height="28" rx="6" fill="#f7872322" stroke="none"/>
+  <text x="1190" y="329" class="table-header">retraining_candidates</text>
+  <text x="1190" y="356" class="col-name col-pk">🔑 id</text><text x="1426" y="356" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="1190" y="372" class="col-name col-fk">🔗 object_id → detected_objects</text>
+  <text x="1190" y="388" class="col-name col-fk">🔗 review_item_id → review_items</text>
+  <text x="1190" y="404" class="col-name">  suggested_label</text><text x="1426" y="404" class="col-type" text-anchor="end">VARCHAR(100)</text>
+  <text x="1190" y="420" class="col-name">  selection_strategy</text><text x="1426" y="420" class="col-type" text-anchor="end">uncertainty|margin|...</text>
+  <text x="1190" y="436" class="col-name">  uncertainty_score</text><text x="1426" y="436" class="col-type" text-anchor="end">REAL</text>
+  <text x="1190" y="452" class="col-name">  status</text><text x="1426" y="452" class="col-type" text-anchor="end">candidate|included|excl</text>
+  <text x="1190" y="468" class="col-name col-fk">🔗 included_in_version_id</text>
+</g>
+
+<!-- ====== [7] benchmark_runs ====== -->
+<g id="tbl_benchmark_runs" class="table-group" data-desc="capture backend × pipeline preset 비교. stage별 latency 분해 (8 cols). p50/p95/p99 + FPS + dropped_frames.">
+  <rect x="1174" y="538" width="295" height="340" class="table-rect" fill="#161b22" stroke="#e3b34155"/>
+  <rect x="1174" y="538" width="295" height="28" rx="6" fill="#e3b34122" stroke="none"/>
+  <text x="1190" y="557" class="table-header">benchmark_runs</text>
+  <text x="1426" y="557" class="table-type" text-anchor="end">BENCH</text>
+  <text x="1190" y="584" class="col-name col-pk">🔑 id</text><text x="1426" y="584" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="1190" y="600" class="col-name col-fk">🔗 job_id → analysis_jobs</text>
+  <text x="1190" y="616" class="col-name col-fk">🔗 pipeline_config_id</text>
+  <text x="1190" y="632" class="col-name">  capture_backend</text><text x="1426" y="632" class="col-type" text-anchor="end">opencv|dxcam|dxcam_cpp</text>
+  <text x="1190" y="648" class="col-name">  performance_mode</text><text x="1426" y="648" class="col-type" text-anchor="end">fast|balanced|accurate</text>
+  <text x="1190" y="664" class="col-name col-fk">🔗 detector/classifier_model_id</text>
+  <text x="1190" y="680" class="col-name">  avg/p50/p95/p99_latency_ms</text><text x="1426" y="680" class="col-type" text-anchor="end">REAL</text>
+  <text x="1190" y="696" class="col-name">  capture/inference/render_fps</text><text x="1426" y="696" class="col-type" text-anchor="end">REAL</text>
+  <text x="1190" y="712" class="col-name col-idx">⚡ Stage Breakdown (8 cols)</text>
+  <text x="1190" y="728" class="col-name" style="font-size:9px;fill:#e3b34188">  capture|preprocess|detect|postprocess</text>
+  <text x="1190" y="742" class="col-name" style="font-size:9px;fill:#e3b34188">  classify|track|render|log (avg ms)</text>
+  <text x="1190" y="758" class="col-name">  dropped_frames</text><text x="1426" y="758" class="col-type" text-anchor="end">INTEGER</text>
+  <text x="1190" y="774" class="col-name">  avg_cpu/gpu/mem</text><text x="1426" y="774" class="col-type" text-anchor="end">REAL</text>
+  <text x="1190" y="790" class="col-name">  roi_width, roi_height</text><text x="1426" y="790" class="col-type" text-anchor="end">SMALLINT</text>
+  <text x="1190" y="806" class="col-name col-fk">🔗 created_by → users</text>
+  <text x="1190" y="822" class="col-name col-idx">⚡ IDX: preset_name, created_at DESC</text>
+  <text x="1190" y="850" class="col-name" style="font-size:9px;fill:#484f58">+ sample_count, target_fps, started_at</text>
+  <text x="1190" y="866" class="col-name" style="font-size:9px;fill:#484f58">+ preset_name, training_config JSONB</text>
+</g>
+
+<!-- ====== [8] reports ====== -->
+<g id="tbl_reports" class="table-group" data-desc="분석 리포트. system/LLM_agent 생성 구분. LLM은 수치 생성 X — DB 기반 요약만 허용.">
+  <rect x="1514" y="54" width="310" height="175" class="table-rect" fill="#161b22" stroke="#3fb95055"/>
+  <rect x="1514" y="54" width="310" height="28" rx="6" fill="#3fb95022" stroke="none"/>
+  <text x="1530" y="73" class="table-header">reports</text>
+  <text x="1780" y="73" class="table-type" text-anchor="end">REPORT</text>
+  <text x="1530" y="100" class="col-name col-pk">🔑 id</text><text x="1780" y="100" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="1530" y="116" class="col-name col-fk">🔗 job_id → analysis_jobs</text>
+  <text x="1530" y="132" class="col-name col-fk">🔗 benchmark_run_id</text>
+  <text x="1530" y="148" class="col-name">  report_type</text><text x="1780" y="148" class="col-type" text-anchor="end">image|video|bench|...</text>
+  <text x="1530" y="164" class="col-name">  status</text><text x="1780" y="164" class="col-type" text-anchor="end">generating|ready|failed</text>
+  <text x="1530" y="180" class="col-name">  markdown/html/pdf_path</text><text x="1780" y="180" class="col-type" text-anchor="end">TEXT</text>
+  <text x="1530" y="196" class="col-name">  generated_by</text><text x="1780" y="196" class="col-type" text-anchor="end">system|llm_agent|user</text>
+  <text x="1530" y="212" class="col-name col-fk">🔗 created_by → users</text>
+</g>
+
+<!-- ====== [8] report_share_links ====== -->
+<g id="tbl_report_share_links" class="table-group" data-desc="리포트 공유 링크. requires_login, 이메일 화이트리스트, 만료일. 외부 채널엔 링크+요약만 전송.">
+  <rect x="1514" y="244" width="310" height="148" class="table-rect" fill="#161b22" stroke="#3fb95055"/>
+  <rect x="1514" y="244" width="310" height="28" rx="6" fill="#3fb95022" stroke="none"/>
+  <text x="1530" y="263" class="table-header">report_share_links</text>
+  <text x="1530" y="290" class="col-name col-pk">🔑 id</text><text x="1780" y="290" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="1530" y="306" class="col-name col-fk">🔗 report_id → reports</text>
+  <text x="1530" y="322" class="col-name">  share_token</text><text x="1780" y="322" class="col-type" text-anchor="end">VARCHAR(64) UNIQUE</text>
+  <text x="1530" y="338" class="col-name">  requires_login</text><text x="1780" y="338" class="col-type" text-anchor="end">BOOLEAN</text>
+  <text x="1530" y="354" class="col-name">  allowed_emails</text><text x="1780" y="354" class="col-type" text-anchor="end">CITEXT[]</text>
+  <text x="1530" y="370" class="col-name">  expires_at, view_count</text><text x="1780" y="370" class="col-type" text-anchor="end">TIMESTAMPTZ / INT</text>
+  <text x="1530" y="386" class="col-name col-idx">⚡ IDX: share_token WHERE revoked IS NULL</text>
+</g>
+
+<!-- ====== [8] report_exports ====== -->
+<g id="tbl_report_exports" class="table-group" data-desc="PDF/JSON/CSV/Markdown 내보내기 이력.">
+  <rect x="1514" y="408" width="310" height="96" class="table-rect" fill="#161b22" stroke="#3fb95055"/>
+  <rect x="1514" y="408" width="310" height="28" rx="6" fill="#3fb95022" stroke="none"/>
+  <text x="1530" y="427" class="table-header">report_exports</text>
+  <text x="1530" y="454" class="col-name col-pk">🔑 id</text><text x="1780" y="454" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="1530" y="470" class="col-name col-fk">🔗 report_id → reports</text>
+  <text x="1530" y="486" class="col-name">  format</text><text x="1780" y="486" class="col-type" text-anchor="end">pdf|json|csv|markdown</text>
+  <text x="1530" y="502" class="col-name col-fk">🔗 exported_by → users</text>
+</g>
+
+<!-- ====== [9] notification_channels ====== -->
+<g id="tbl_notification_channels" class="table-group" data-desc="Discord/Telegram/Email/In-App 채널 설정. event_subscriptions 배열로 이벤트별 구독.">
+  <rect x="1514" y="618" width="310" height="178" class="table-rect" fill="#161b22" stroke="#d2a8ff55"/>
+  <rect x="1514" y="618" width="310" height="28" rx="6" fill="#d2a8ff22" stroke="none"/>
+  <text x="1530" y="637" class="table-header">notification_channels</text>
+  <text x="1530" y="664" class="col-name col-pk">🔑 id</text><text x="1780" y="664" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="1530" y="680" class="col-name col-fk">🔗 user_id → users</text>
+  <text x="1530" y="696" class="col-name">  channel_type</text><text x="1780" y="696" class="col-type" text-anchor="end">discord|telegram|email</text>
+  <text x="1530" y="712" class="col-name">  webhook_url</text><text x="1780" y="712" class="col-type" text-anchor="end">TEXT (Discord)</text>
+  <text x="1530" y="728" class="col-name">  bot_token, chat_id</text><text x="1780" y="728" class="col-type" text-anchor="end">TEXT (Telegram)</text>
+  <text x="1530" y="744" class="col-name">  event_subscriptions</text><text x="1780" y="744" class="col-type" text-anchor="end">VARCHAR[] DEFAULT array</text>
+  <text x="1530" y="760" class="col-name">  is_enabled</text><text x="1780" y="760" class="col-type" text-anchor="end">BOOLEAN</text>
+  <text x="1530" y="776" class="col-name">  last_test_at, last_test_status</text><text x="1780" y="776" class="col-type" text-anchor="end">TIMESTAMPTZ/VARCHAR</text>
+  <text x="1530" y="792" class="col-name col-idx">⚡ UNIQUE(user_id, channel_type)</text>
+</g>
+
+<!-- ====== [9] notifications ====== -->
+<g id="tbl_notifications" class="table-group" data-desc="In-App Notification Center. resource_type/resource_id로 딥링크 지원.">
+  <rect x="1514" y="812" width="310" height="148" class="table-rect" fill="#161b22" stroke="#d2a8ff55"/>
+  <rect x="1514" y="812" width="310" height="28" rx="6" fill="#d2a8ff22" stroke="none"/>
+  <text x="1530" y="831" class="table-header">notifications</text>
+  <text x="1530" y="858" class="col-name col-pk">🔑 id</text><text x="1780" y="858" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="1530" y="874" class="col-name col-fk">🔗 user_id → users</text>
+  <text x="1530" y="890" class="col-name">  event_type, title</text><text x="1780" y="890" class="col-type" text-anchor="end">VARCHAR / VARCHAR</text>
+  <text x="1530" y="906" class="col-name">  resource_type, resource_id</text><text x="1780" y="906" class="col-type" text-anchor="end">VARCHAR / UUID</text>
+  <text x="1530" y="922" class="col-name">  is_read, read_at</text><text x="1780" y="922" class="col-type" text-anchor="end">BOOLEAN / TIMESTAMPTZ</text>
+  <text x="1530" y="938" class="col-name">  action_url</text><text x="1780" y="938" class="col-type" text-anchor="end">TEXT</text>
+  <text x="1530" y="954" class="col-name col-idx">⚡ IDX: user+is_read+created_at DESC</text>
+</g>
+
+<!-- ====== [9] notification_deliveries ====== -->
+<g id="tbl_notification_deliveries" class="table-group" data-desc="외부 채널 발송 이력. http_status + error_message로 재시도 판단. message_preview만 저장 (민감 정보 제외).">
+  <rect x="1514" y="976" width="310" height="148" class="table-rect" fill="#161b22" stroke="#d2a8ff55"/>
+  <rect x="1514" y="976" width="310" height="28" rx="6" fill="#d2a8ff22" stroke="none"/>
+  <text x="1530" y="995" class="table-header">notification_deliveries</text>
+  <text x="1530" y="1022" class="col-name col-pk">🔑 id</text><text x="1780" y="1022" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="1530" y="1038" class="col-name col-fk">🔗 channel_id → notif_channels</text>
+  <text x="1530" y="1054" class="col-name col-fk">🔗 user_id → users</text>
+  <text x="1530" y="1070" class="col-name">  event_type</text><text x="1780" y="1070" class="col-type" text-anchor="end">VARCHAR(60)</text>
+  <text x="1530" y="1086" class="col-name">  status</text><text x="1780" y="1086" class="col-type" text-anchor="end">sent|failed|skipped</text>
+  <text x="1530" y="1102" class="col-name">  http_status, error_message</text><text x="1780" y="1102" class="col-type" text-anchor="end">SMALLINT / TEXT</text>
+  <text x="1530" y="1118" class="col-name">  message_preview</text><text x="1780" y="1118" class="col-type" text-anchor="end">TEXT (요약+링크만)</text>
+</g>
+
+<!-- ====== [10] agent_runs ====== -->
+<g id="tbl_agent_runs" class="table-group" data-desc="LLM Agent 실행 로그. tools_called JSONB 배열 + retrieved_context_ids로 근거 추적 가능. 면접 강조 포인트.">
+  <rect x="1874" y="54" width="490" height="210" class="table-rect" fill="#161b22" stroke="#79c0ff55"/>
+  <rect x="1874" y="54" width="490" height="28" rx="6" fill="#79c0ff22" stroke="none"/>
+  <text x="1890" y="73" class="table-header">agent_runs</text>
+  <text x="2320" y="73" class="table-type" text-anchor="end">LLM AGENT</text>
+  <text x="1890" y="100" class="col-name col-pk">🔑 id</text><text x="2320" y="100" class="col-type" text-anchor="end">UUID PK</text>
+  <text x="1890" y="116" class="col-name col-fk">🔗 user_id → users</text>
+  <text x="1890" y="132" class="col-name">  agent_name</text><text x="2320" y="132" class="col-type" text-anchor="end">analysis|review|bench|...</text>
+  <text x="1890" y="148" class="col-name">  user_query</text><text x="2320" y="148" class="col-type" text-anchor="end">TEXT</text>
+  <text x="1890" y="164" class="col-name col-idx">⚡ tools_called</text><text x="2320" y="164" class="col-type" text-anchor="end">JSONB [{name,input,output,ms}]</text>
+  <text x="1890" y="180" class="col-name col-idx">⚡ retrieved_context_ids</text><text x="2320" y="180" class="col-type" text-anchor="end">TEXT[] (근거 추적)</text>
+  <text x="1890" y="196" class="col-name">  response_text</text><text x="2320" y="196" class="col-type" text-anchor="end">TEXT</text>
+  <text x="1890" y="212" class="col-name">  input_tokens, output_tokens</text><text x="2320" y="212" class="col-type" text-anchor="end">INTEGER</text>
+  <text x="1890" y="228" class="col-name">  duration_ms, status</text><text x="2320" y="228" class="col-type" text-anchor="end">INT / success|failed</text>
+  <text x="1890" y="244" class="col-name col-idx">⚡ IDX: user_id + created_at DESC</text>
+</g>
+
+<!-- ====== [11] audit_logs ====== -->
+<g id="tbl_audit_logs" class="table-group" data-desc="모든 민감 행위 불변 감사 추적. BIGSERIAL로 순서 보장. old_value/new_value JSONB로 변경 전후 저장. 수정/삭제 금지 권장.">
+  <rect x="1874" y="280" width="490" height="190" class="table-rect" fill="#161b22" stroke="#79c0ff55"/>
+  <rect x="1874" y="280" width="490" height="28" rx="6" fill="#79c0ff22" stroke="none"/>
+  <text x="1890" y="299" class="table-header">audit_logs</text>
+  <text x="2320" y="299" class="table-type" text-anchor="end">AUDIT</text>
+  <text x="1890" y="326" class="col-name col-pk">🔑 id</text><text x="2320" y="326" class="col-type" text-anchor="end">BIGSERIAL PK (순서 보장)</text>
+  <text x="1890" y="342" class="col-name col-fk">🔗 user_id → users</text>
+  <text x="1890" y="358" class="col-name">  action</text><text x="2320" y="358" class="col-type" text-anchor="end">login|job_create|review_update|...</text>
+  <text x="1890" y="374" class="col-name">  resource_type, resource_id</text><text x="2320" y="374" class="col-type" text-anchor="end">VARCHAR / UUID</text>
+  <text x="1890" y="390" class="col-name">  old_value, new_value</text><text x="2320" y="390" class="col-type" text-anchor="end">JSONB</text>
+  <text x="1890" y="406" class="col-name">  ip_address</text><text x="2320" y="406" class="col-type" text-anchor="end">INET</text>
+  <text x="1890" y="422" class="col-name">  request_id</text><text x="2320" y="422" class="col-type" text-anchor="end">VARCHAR(64)</text>
+  <text x="1890" y="438" class="col-name col-idx">⚡ IDX: user+action+created, resource_type+id</text>
+  <text x="1890" y="454" class="col-name" style="font-size:9px;fill:#484f58">+ user_agent, created_at</text>
+</g>
+
+<!-- ─────────────────────────────── RELATIONSHIP LINES ─────────────────────────────── -->
+<!-- users → api_tokens -->
+<line x1="189" y1="232" x2="189" y2="248" stroke="#388bfd44" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+<!-- users → analysis_jobs -->
+<line x1="344" y1="140" x2="754" y2="140" class="fk-line" stroke="#388bfd44"/>
+
+<!-- analysis_jobs → frames -->
+<line x1="939" y1="302" x2="939" y2="318" stroke="#ffa65744" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+<!-- analysis_jobs → tracks -->
+<line x1="1124" y1="175" x2="1154" y2="175" stroke="#ffa65744" stroke-width="1.2"/>
+<line x1="1154" y1="175" x2="1154" y2="610" stroke="#ffa65744" stroke-width="1.2"/>
+<line x1="1154" y1="610" x2="1124" y2="610" stroke="#ffa65744" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+<!-- analysis_jobs → detected_objects -->
+<line x1="1124" y1="200" x2="1144" y2="200" stroke="#ffa65744" stroke-width="1.2"/>
+<line x1="1144" y1="200" x2="1144" y2="872" stroke="#ffa65744" stroke-width="1.2"/>
+<line x1="1144" y1="872" x2="1124" y2="872" stroke="#ffa65744" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+<!-- frames → detected_objects -->
+<line x1="939" y1="528" x2="939" y2="752" stroke="#ffa65744" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+<!-- detected_objects → xai_artifacts -->
+<line x1="939" y1="992" x2="939" y2="1006" stroke="#ffa65744" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+<!-- detected_objects → review_items -->
+<line x1="1124" y1="858" x2="1174" y2="130" stroke="#f7872344" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+<!-- detected_objects → hard_negative_pool -->
+<line x1="1124" y1="930" x2="1134" y2="930" stroke="#56d36444" stroke-width="1.2"/>
+<line x1="1134" y1="930" x2="1134" y2="1130" stroke="#56d36444" stroke-width="1.2"/>
+<line x1="1134" y1="1130" x2="704" y2="1130" stroke="#56d36444" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+<!-- model_versions → analysis_jobs -->
+<line x1="704" y1="165" x2="754" y2="165" stroke="#bc8cff44" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+<!-- datasets → dataset_versions -->
+<line x1="549" y1="526" x2="549" y2="542" stroke="#56d36444" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+<!-- dataset_versions → dataset_images -->
+<line x1="549" y1="690" x2="549" y2="706" stroke="#56d36444" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+<!-- dataset_images → duplicate_groups -->
+<line x1="549" y1="946" x2="549" y2="960" stroke="#56d36444" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+<!-- analysis_jobs → review_items -->
+<line x1="1124" y1="220" x2="1164" y2="220" stroke="#f7872344" stroke-width="1.2"/>
+<line x1="1164" y1="220" x2="1164" y2="148" stroke="#f7872344" stroke-width="1.2"/>
+<line x1="1164" y1="148" x2="1174" y2="148" stroke="#f7872344" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+<!-- analysis_jobs → benchmark_runs -->
+<line x1="1124" y1="240" x2="1164" y2="240" stroke="#e3b34144" stroke-width="1.2"/>
+<line x1="1164" y1="240" x2="1164" y2="610" stroke="#e3b34144" stroke-width="1.2"/>
+<line x1="1164" y1="610" x2="1174" y2="610" stroke="#e3b34144" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+<!-- analysis_jobs → reports -->
+<line x1="1124" y1="180" x2="1514" y2="130" stroke="#3fb95044" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+<!-- benchmark_runs → reports -->
+<line x1="1469" y1="680" x2="1514" y2="150" stroke="#3fb95044" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+<!-- reports → report_share_links -->
+<line x1="1669" y1="229" x2="1669" y2="244" stroke="#3fb95044" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+<!-- reports → report_exports -->
+<line x1="1669" y1="392" x2="1669" y2="408" stroke="#3fb95044" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+<!-- users → notification_channels -->
+<line x1="344" y1="160" x2="1514" y2="694" stroke="#d2a8ff44" stroke-width="1" stroke-dasharray="4 3"/>
+
+<!-- notification_channels → notification_deliveries -->
+<line x1="1669" y1="960" x2="1669" y2="976" stroke="#d2a8ff44" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+<!-- users → agent_runs (LLM) -->
+<line x1="344" y1="100" x2="1874" y2="120" stroke="#79c0ff44" stroke-width="1" stroke-dasharray="4 3"/>
+
+<!-- pipeline_configs → analysis_jobs -->
+<line x1="344" y1="530" x2="754" y2="200" stroke="#1f6feb44" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+<!-- ─── Summary Stats ─── -->
+<rect x="1874" y="500" width="490" height="110" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+<text x="2119" y="524" font-size="12" fill="#58a6ff" text-anchor="middle" font-family="JetBrains Mono">■ DB 설계 요약</text>
+<text x="1894" y="546" font-size="10" fill="#8b949e" font-family="JetBrains Mono">총 27개 테이블 │ PostgreSQL 17 │ 12개 도메인</text>
+<text x="1894" y="562" font-size="10" fill="#8b949e" font-family="JetBrains Mono">GENERATED ALWAYS 컬럼 │ RLS 적용 │ JSONB 설정</text>
+<text x="1894" y="578" font-size="10" fill="#8b949e" font-family="JetBrains Mono">CITEXT 이메일 │ INET IP │ BIGSERIAL 감사로그</text>
+<text x="1894" y="594" font-size="10" fill="#8b949e" font-family="JetBrains Mono">지연 FK로 순환 참조 해소 │ 트리거 updated_at</text>
+
+</svg>
+</div>
+
+<script>
+const groups = document.querySelectorAll('.table-group');
+const tooltip = document.getElementById('tooltip');
+const canvasWrap = document.getElementById('canvasWrap');
+
+groups.forEach(g => {
+  g.style.cursor = 'pointer';
+  g.addEventListener('mouseenter', (e) => {
+    const desc = g.getAttribute('data-desc');
+    const id = g.id.replace('tbl_', '');
+    tooltip.innerHTML = `<strong style="color:#58a6ff">${id}</strong><br><span style="color:#c9d1d9">${desc}</span>`;
+    tooltip.style.display = 'block';
+    const rect = g.getBoundingClientRect();
+    tooltip.style.left = (e.clientX + 16) + 'px';
+    tooltip.style.top = (e.clientY - 10) + 'px';
+  });
+  g.addEventListener('mousemove', (e) => {
+    tooltip.style.left = (e.clientX + 16) + 'px';
+    tooltip.style.top = (e.clientY - 10) + 'px';
+  });
+  g.addEventListener('mouseleave', () => {
+    tooltip.style.display = 'none';
+  });
+});
+</script>
+</body>
+</html>
